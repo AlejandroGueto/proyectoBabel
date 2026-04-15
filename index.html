@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proyecto Babel: Estrategias de Comunicación</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Outfit:wght@300;500;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --virus-green: #10b981;
+            --alert-amber: #f59e0b;
+            --dark-bg: #064e3b;
+            --panel-bg: #022c22;
+        }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #020617; /* Slate 950 */
+            color: #e2e8f0;
+        }
+        .mono-font { font-family: 'Space Mono', monospace; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #064e3b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--virus-green); }
+
+        /* Animations */
+        .scanline {
+            width: 100%; height: 100px; z-index: 50; position: fixed; pointer-events: none;
+            background: linear-gradient(0deg, rgba(0,0,0,0) 0%, rgba(16,185,129,0.1) 50%, rgba(0,0,0,0) 100%);
+            opacity: 0.1; animation: scanline 8s linear infinite;
+        }
+        @keyframes scanline { 0% { top: -100px; } 100% { top: 100%; } }
+        
+        .pulse-text { animation: pulseGlow 2s infinite; }
+        @keyframes pulseGlow {
+            0% { text-shadow: 0 0 5px var(--virus-green); }
+            50% { text-shadow: 0 0 20px var(--virus-green), 0 0 30px var(--virus-green); }
+            100% { text-shadow: 0 0 5px var(--virus-green); }
+        }
+
+        .module-content { display: none; animation: fadeIn 0.4s ease-out; }
+        .module-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+        .tab-btn.active { border-bottom: 3px solid var(--virus-green); color: var(--virus-green); background: rgba(16, 185, 129, 0.1); }
+        
+        /* Interactive Elements */
+        .clickable-chunk { 
+            cursor: pointer; transition: all 0.2s; 
+            border-bottom: 2px dotted #475569; 
+            padding: 0 2px;
+        }
+        .clickable-chunk:hover { background: rgba(245, 158, 11, 0.2); border-color: var(--alert-amber); }
+        .clickable-chunk.selected { 
+            background: rgba(245, 158, 11, 0.3); 
+            color: var(--alert-amber); 
+            border: 1px solid var(--alert-amber); 
+            border-radius: 4px; 
+            text-decoration: line-through;
+        }
+        
+        select.virus-select {
+            appearance: none; background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2310b981%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+            background-repeat: no-repeat; background-position: right .7rem top 50%; background-size: .65rem auto;
+        }
+        
+        .locked-node { opacity: 0.5; cursor: not-allowed; filter: grayscale(100%); pointer-events: none; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen selection:bg-emerald-500 selection:text-white">
+    <div class="scanline"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-[#022c22] border-b border-emerald-800 p-4 flex flex-col md:flex-row justify-between items-center z-10 shadow-lg gap-4">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid fa-biohazard text-emerald-500 text-3xl pulse-text"></i>
+            <div>
+                <h1 class="font-extrabold text-xl md:text-2xl mono-font text-white tracking-tighter">PROYECTO<span class="text-emerald-500">BABEL</span></h1>
+                <p class="text-xs text-emerald-200">Protocolo de Restauración Textual</p>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-4 md:gap-6 flex-wrap justify-center">
+            <!-- Countdown Timer -->
+            <div class="flex items-center gap-2 bg-black/50 px-3 py-2 rounded border border-red-900/50">
+                <i class="fa-regular fa-clock text-red-500"></i>
+                <span id="countdown" class="mono-font text-lg font-bold text-red-400 tracking-widest">60:00</span>
+            </div>
+            <!-- Master Code -->
+            <div class="bg-emerald-950 px-3 py-2 rounded border border-emerald-700 flex items-center gap-2">
+                <i class="fa-solid fa-unlock-keyhole text-amber-500"></i>
+                <span class="mono-font text-white tracking-[0.3em] md:tracking-[0.5em] font-bold text-base md:text-lg" id="master-code">_ _ _ _</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 flex-col md:flex-row">
+        <!-- Navigation Menu -->
+        <nav class="w-full md:w-64 bg-[#022c22]/80 border-b md:border-r border-emerald-900 flex flex-col p-4 z-10 shrink-0">
+            <div class="mb-6">
+                <h2 class="text-xs uppercase text-emerald-400 font-bold tracking-widest mb-4">Secuencia de Curación</h2>
+                <div class="space-y-2 grid grid-cols-2 gap-2 md:grid-cols-1 md:gap-0" id="nav-nodes">
+                    <button class="w-full text-left px-3 py-2 md:px-4 md:py-3 rounded bg-emerald-900/40 border border-emerald-500 text-emerald-100 flex items-center justify-between text-sm" onclick="switchNode(0)">
+                        <span class="truncate"><i class="fa-solid fa-tower-broadcast w-5"></i> Transmisión</span>
+                    </button>
+                    <button class="w-full text-left px-3 py-2 md:px-4 md:py-3 rounded bg-slate-800/80 hover:bg-slate-700 text-slate-200 flex items-center justify-between transition text-sm" onclick="switchNode(1)">
+                        <span class="truncate"><i class="fa-solid fa-user-tie w-5"></i> 1. Adecuación</span>
+                        <i class="fa-solid fa-lock-open text-xs text-emerald-400"></i>
+                    </button>
+                    <button class="w-full text-left px-3 py-2 md:px-4 md:py-3 rounded bg-slate-800/50 text-slate-500 flex items-center justify-between transition locked-node text-sm" id="nav-node-2" onclick="switchNode(2)">
+                        <span class="truncate"><i class="fa-solid fa-layer-group w-5"></i> 2. Coherencia</span>
+                        <i class="fa-solid fa-lock text-xs text-amber-500" id="lock-2"></i>
+                    </button>
+                    <button class="w-full text-left px-3 py-2 md:px-4 md:py-3 rounded bg-slate-800/50 text-slate-500 flex items-center justify-between transition locked-node text-sm" id="nav-node-3" onclick="switchNode(3)">
+                        <span class="truncate"><i class="fa-solid fa-link w-5"></i> 3. Cohesión</span>
+                        <i class="fa-solid fa-lock text-xs text-amber-500" id="lock-3"></i>
+                    </button>
+                    <button class="w-full text-left px-3 py-2 md:px-4 md:py-3 rounded bg-slate-800/50 text-slate-500 flex items-center justify-between transition locked-node text-sm" id="nav-node-4" onclick="switchNode(4)">
+                        <span class="truncate"><i class="fa-solid fa-eye w-5"></i> 4. L. Crítica</span>
+                        <i class="fa-solid fa-lock text-xs text-amber-500" id="lock-4"></i>
+                    </button>
+                    <button class="col-span-2 md:col-span-1 w-full text-left px-3 py-2 md:px-4 md:py-3 rounded bg-amber-900/20 border border-amber-500/30 text-amber-300 flex items-center justify-between transition locked-node mt-2 md:mt-6 text-sm" id="nav-node-5" onclick="switchNode(5)">
+                        <span class="font-bold truncate"><i class="fa-solid fa-syringe w-5"></i> INYECTAR CURA</span>
+                        <i class="fa-solid fa-lock text-xs text-amber-500" id="lock-5"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="mt-auto bg-black/40 p-4 rounded border border-emerald-900/50 hidden md:block">
+                <p class="text-xs text-emerald-500 mb-2 mono-font">>_ Integridad Red</p>
+                <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden border border-slate-700">
+                    <div class="bg-red-600 h-full w-[10%]" id="integrity-level" style="transition: width 1s, background-color 1s;"></div>
+                </div>
+                <p class="text-xs text-slate-400 mt-2 text-right">Infección: Crítica</p>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 p-4 md:p-8 relative">
+            
+            <!-- NODE 0: INTRO -->
+            <div id="node-0" class="module-content active max-w-4xl mx-auto">
+                <div class="bg-[#022c22] border border-emerald-600 p-6 md:p-8 rounded-xl mb-8 shadow-[0_0_20px_rgba(16,185,129,0.15)] relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-4 opacity-10">
+                        <i class="fa-solid fa-biohazard text-9xl text-emerald-500"></i>
+                    </div>
+                    
+                    <h2 class="text-2xl md:text-3xl text-emerald-400 font-bold mb-6 flex items-center gap-3 mono-font">
+                        <i class="fa-solid fa-circle-exclamation text-amber-500 animate-pulse"></i> ALERTA GLOBAL
+                    </h2>
+                    
+                    <div class="space-y-4 text-base md:text-lg text-slate-300 relative z-10">
+                        <p>Agentes, un virus informático letal denominado <strong class="text-emerald-300">BABEL-7</strong> se ha infiltrado en los servidores de la Biblioteca Nacional y los principales medios de comunicación.</p>
+                        
+                        <p>El virus no borra archivos, hace algo mucho peor: <strong class="text-amber-400">destruye las Propiedades del Texto.</strong></p>
+                        
+                        <div class="bg-black/30 p-4 md:p-5 rounded-lg border-l-4 border-amber-500 my-6">
+                            <h3 class="text-amber-400 font-bold mb-2">Efectos del virus detectados:</h3>
+                            <ul class="list-disc pl-5 space-y-2 text-sm md:text-base">
+                                <li><strong>Destrucción de la Adecuación:</strong> Los documentos formales ahora están llenos de jerga y expresiones fuera de lugar.</li>
+                                <li><strong>Fractura de la Coherencia:</strong> Los párrafos se han desordenado y han aparecido ideas contradictorias.</li>
+                                <li><strong>Ruptura de la Cohesión:</strong> Los conectores discursivos y pronombres han desaparecido, dejando frases inconexas.</li>
+                                <li><strong>Infección Semántica:</strong> Se están propagando noticias falsas (Fake News) diseñadas para manipular mediante falacias.</li>
+                            </ul>
+                        </div>
+                        
+                        <p>Disponéis de <span class="font-bold text-red-400">60 minutos</span> antes de que la infección sea irreversible y perdamos la capacidad de comunicarnos por escrito. Vuestra misión es aplicar estrategias de comprensión y producción textual para purgar el virus en 4 nodos.</p>
+                    </div>
+                </div>
+                
+                <div class="text-center pb-8">
+                    <button onclick="switchNode(1)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-8 md:py-4 md:px-10 rounded-lg inline-flex items-center gap-3 transition-all transform hover:scale-105 shadow-lg shadow-emerald-500/30">
+                        <i class="fa-solid fa-terminal"></i> INICIAR PROTOCOLO
+                    </button>
+                </div>
+            </div>
+
+            <!-- NODE 1: ADECUACIÓN -->
+            <div id="node-1" class="module-content max-w-4xl mx-auto">
+                <div class="flex justify-between items-center border-b border-emerald-800 pb-3 mb-6">
+                    <h2 class="text-2xl md:text-3xl text-emerald-400 font-bold mono-font">NODO 1: Filtro de Adecuación</h2>
+                </div>
+
+                <!-- Tabs -->
+                <div class="flex mb-6 border-b border-slate-700 overflow-x-auto shrink-0">
+                    <button class="tab-btn active px-4 py-2 md:px-6 md:py-3 font-semibold transition rounded-t-lg whitespace-nowrap text-sm md:text-base" onclick="switchTab(this, 1, 'teoria')"><i class="fa-solid fa-book mr-2"></i>Teoría: Adecuación</button>
+                    <button class="tab-btn px-4 py-2 md:px-6 md:py-3 font-semibold transition text-slate-400 whitespace-nowrap text-sm md:text-base" onclick="switchTab(this, 1, 'reto')"><i class="fa-solid fa-virus text-amber-500 mr-2"></i>Depurar Archivo</button>
+                </div>
+
+                <!-- Teoría 1 -->
+                <div id="tab-1-teoria" class="space-y-6 text-slate-300 pb-8">
+                    <div class="bg-emerald-900/20 p-4 border-l-4 border-emerald-500 rounded">
+                        <p class="text-lg">La <strong>Adecuación</strong> es la propiedad textual que dicta las normas sociales y lingüísticas de nuestro texto. Es la brújula que nos indica <em>qué decir</em> y, sobre todo, <em>cómo decirlo</em> para que nuestro mensaje no desentone en la situación comunicativa en la que nos encontramos.</p>
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 gap-6 mt-4">
+                        <div class="bg-[#022c22] p-5 rounded-lg border border-emerald-800">
+                            <h3 class="font-bold text-emerald-400 mb-3 text-xl"><i class="fa-solid fa-sliders"></i> Factores de la Situación Comunicativa:</h3>
+                            <ul class="space-y-4 text-sm">
+                                <li><strong>1. El Destinatario (Relación Emisor-Receptor):</strong> Es vital saber a quién nos dirigimos. ¿Es una relación simétrica (entre amigos, iguales) o asimétrica (alumno-director, empleado-jefe)? Esto determina si usamos fórmulas de cortesía, el tuteo o el trato de "usted".</li>
+                                <li><strong>2. El Propósito o Intención:</strong> Cada texto tiene una meta. Un texto puede buscar informar objetivamente (noticia), persuadir (anuncio, ensayo), obligar (ley) o hacer reír (chiste). Si quieres convencer a alguien de algo serio, no puedes usar el tono de un chiste.</li>
+                                <li><strong>3. El Canal de Transmisión:</strong> El medio físico condiciona el mensaje. El lenguaje oral permite apoyarse en gestos y entonación; un whatsapp tolera emojis y elipsis; un examen escrito exige rigor ortográfico total y desarrollo completo de las ideas.</li>
+                                <li><strong>4. El Tema Tratado:</strong> Hablar de física cuántica requiere un léxico especializado (tecnicismos), mientras que hablar de las vacaciones permite un vocabulario más general.</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="bg-[#022c22] p-5 rounded-lg border border-emerald-800">
+                            <h3 class="font-bold text-emerald-400 mb-3 text-xl"><i class="fa-solid fa-language"></i> Los Registros Lingüísticos</h3>
+                            <p class="text-sm mb-3">La suma de los factores anteriores nos obliga a seleccionar un "traje a medida" para nuestro texto, llamado <strong>registro</strong>:</p>
+                            <ul class="space-y-3 text-sm">
+                                <li class="bg-black/30 p-3 rounded"><span class="text-blue-400 font-bold block mb-1">Registro Formal / Culto:</span> Se usa en situaciones asimétricas o académicas. Se caracteriza por un vocabulario preciso y rico, sintaxis compleja (oraciones subordinadas), tratamiento de cortesía y ausencia total de vulgarismos.</li>
+                                <li class="bg-black/30 p-3 rounded"><span class="text-amber-400 font-bold block mb-1">Registro Coloquial / Informal:</span> Se usa en situaciones simétricas de confianza. Es espontáneo y expresivo. Abundan las frases hechas, muletillas ("bueno", "pues"), oraciones cortas o inacabadas, y un léxico más subjetivo. Es correcto <em>solo</em> en su contexto adecuado.</li>
+                                <li class="bg-black/30 p-3 rounded border border-red-900/50"><span class="text-red-400 font-bold block mb-1">Vulgarismos (Falta de Adecuación):</span> Son errores normativos ("andé" por "anduve", "cocreta", laísmo). Demuestran pobreza léxica y no son adecuados en ningún contexto culto.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reto 1 -->
+                <div id="tab-1-reto" class="hidden space-y-6 pb-8">
+                    <div class="bg-amber-900/20 p-4 border-l-4 border-amber-500 font-mono text-sm mb-6 text-amber-200">
+                        <p>> [ALERTA DE SISTEMA]: Se ha interceptado una carta formal dirigida a la Delegación Territorial de Educación. El virus Babel-7 ha inyectado <strong>4 expresiones de registro coloquial/informal</strong> que arruinan la adecuación.</p>
+                        <p class="mt-2 text-emerald-400">> [ACTUALIZACIÓN DE PARCHE]: Babel-7 ha inyectado también "señuelos" (expresiones formales válidas). No te dejes engañar.</p>
+                    </div>
+                    
+                    <p class="font-bold text-lg text-white">Instrucciones de depuración:</p>
+                    <p class="text-slate-300 text-sm md:text-base">Lee atentamente la misiva. Haz clic <strong>EXACTAMENTE sobre las 4 expresiones</strong> que resultan flagrantemente inadecuadas y vulgares para el registro formal de este documento institucional. Cuidado con los señuelos.</p>
+                    
+                    <div class="bg-slate-200 text-slate-900 p-4 md:p-8 rounded-xl text-base md:text-lg leading-loose shadow-inner font-serif mt-6 border-4 border-slate-300">
+                        <p class="mb-4 font-bold">Estimado Sr. Delegado Provincial de Educación:</p>
+                        <p class="mb-4 text-justify">
+                            Mediante el presente escrito, el Consejo Escolar del IES Los Olivos desea manifestar su profunda preocupación por el <span class="clickable-chunk" onclick="toggleAdecuacion(this)" data-type="good">lamentable estado</span> de las instalaciones deportivas de nuestro centro. Consideramos que la situación actual es <span class="clickable-chunk" onclick="toggleAdecuacion(this)" data-type="bad">súper chunga</span> y requiere una intervención arquitectónica de carácter urgente. 
+                        </p>
+                        <p class="mb-4 text-justify">
+                            Los informes periciales técnicos, que adjuntamos a este documento, detallan minuciosamente el <span class="clickable-chunk" onclick="toggleAdecuacion(this)" data-type="good">déficit infraestructural</span> en la cubierta del gimnasio principal. Si no se procede a su reparación antes del periodo de lluvias otoñales, la actividad docente será materialmente imposible, y la verdad es que <span class="clickable-chunk" onclick="toggleAdecuacion(this)" data-type="bad">estamos ya hartos</span> de soportar esta situación año tras año. 
+                        </p>
+                        <p class="mb-4 text-justify">
+                            Por consiguiente, <span class="clickable-chunk" onclick="toggleAdecuacion(this)" data-type="good">solicitamos encarecidamente</span> que se asigne una partida presupuestaria extraordinaria para subsanar estos graves desperfectos. <span class="clickable-chunk" onclick="toggleAdecuacion(this)" data-type="bad">A ver si nos ponemos las pilas</span> de una vez desde la administración, porque nuestros estudiantes, así como el cuerpo docente, merecen espacios seguros y normativos. 
+                        </p>
+                        <p class="mb-4 text-justify">
+                            Sin otro particular, y esperando que esto no se convierta en <span class="clickable-chunk" onclick="toggleAdecuacion(this)" data-type="bad">un rollo patatero</span> administrativo más que acabe archivado en un cajón, quedamos a la entera disposición de sus técnicos para realizar una visita sobre el terreno.
+                        </p>
+                        <p class="text-right mt-6 italic">Atentamente, El Consejo Escolar.</p>
+                    </div>
+
+                    <div class="flex flex-col md:flex-row justify-between items-center mt-6 gap-4">
+                        <div class="bg-slate-800 px-4 py-2 rounded w-full md:w-auto text-center">
+                            <span class="text-slate-400">Anomalías marcadas: </span>
+                            <span id="ad-count" class="font-bold text-emerald-400 text-xl">0</span><span class="text-slate-500">/4</span>
+                        </div>
+                        <button onclick="checkNode1()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-8 rounded-lg transition shadow-lg w-full md:w-auto">Ejecutar Antivirus</button>
+                    </div>
+                    <div id="r1-feedback" class="mt-4 text-center font-bold hidden p-4 rounded mono-font text-sm"></div>
+                </div>
+            </div>
+
+            <!-- NODE 2: COHERENCIA -->
+            <div id="node-2" class="module-content max-w-4xl mx-auto">
+                <div class="flex justify-between items-center border-b border-emerald-800 pb-3 mb-6">
+                    <h2 class="text-2xl md:text-3xl text-emerald-400 font-bold mono-font">NODO 2: Matriz de Coherencia</h2>
+                </div>
+
+                <div class="flex mb-6 border-b border-slate-700 overflow-x-auto shrink-0">
+                    <button class="tab-btn active px-4 py-2 md:px-6 md:py-3 font-semibold transition rounded-t-lg whitespace-nowrap text-sm md:text-base" onclick="switchTab(this, 2, 'teoria')"><i class="fa-solid fa-book mr-2"></i>Teoría: Coherencia</button>
+                    <button class="tab-btn px-4 py-2 md:px-6 md:py-3 font-semibold transition text-slate-400 whitespace-nowrap text-sm md:text-base" onclick="switchTab(this, 2, 'reto')"><i class="fa-solid fa-virus text-amber-500 mr-2"></i>Depurar Archivo</button>
+                </div>
+
+                <!-- Teoría 2 -->
+                <div id="tab-2-teoria" class="space-y-6 text-slate-300 pb-8">
+                    <div class="bg-emerald-900/20 p-4 border-l-4 border-emerald-500 rounded mb-6">
+                        <p class="text-lg">La <strong>Coherencia</strong> es la propiedad que rige el nivel semántico y lógico. Hace que un texto se perciba como una unidad de sentido global (información organizada) y no como un caos de frases amontonadas sin sentido.</p>
+                    </div>
+
+                    <div class="bg-black/40 p-5 rounded-lg border border-slate-700 mb-6">
+                        <h3 class="font-bold text-white text-xl mb-2">Macroestructura vs. Superestructura</h3>
+                        <p class="mb-3 text-sm">Para que un texto sea coherente, debemos planificarlo en dos niveles:</p>
+                        <ul class="list-disc pl-5 space-y-2 text-sm">
+                            <li><strong>Macroestructura:</strong> Es el contenido, la idea central o el <em>tema principal</em> que resume todo el texto. Todas las ideas secundarias deben girar en torno a este eje.</li>
+                            <li><strong>Superestructura:</strong> Es el esqueleto organizativo. Un texto narrativo tendrá "Planteamiento, Nudo y Desenlace"; un texto expositivo tendrá "Introducción, Desarrollo y Conclusión". Romper este orden quiebra la coherencia.</li>
+                        </ul>
+                    </div>
+                    
+                    <h3 class="font-bold text-emerald-400 text-xl mt-6 mb-4 border-b border-emerald-900 pb-2">Las 4 Reglas de la Coherencia (Charolles)</h3>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="bg-[#022c22] p-4 rounded-lg border border-emerald-800">
+                            <i class="fa-solid fa-bullseye text-3xl text-emerald-500 mb-2"></i>
+                            <h4 class="font-bold text-white mb-1">1. Regla de Repetición</h4>
+                            <p class="text-sm text-slate-400">Los enunciados deben encadenarse retomando elementos anteriores. El texto debe volver constantemente a su idea central para que el lector no pierda el hilo.</p>
+                        </div>
+                        <div class="bg-[#022c22] p-4 rounded-lg border border-emerald-800">
+                            <i class="fa-solid fa-stairs text-3xl text-blue-500 mb-2"></i>
+                            <h4 class="font-bold text-white mb-1">2. Regla de Progresión</h4>
+                            <p class="text-sm text-slate-400">Aunque repitamos el tema, el texto debe avanzar aportando información nueva. Existen dos conceptos clave aquí: el <strong>TEMA</strong> (lo que ya se sabe) y el <strong>REMA</strong> (la información nueva que se añade).</p>
+                        </div>
+                        <div class="bg-[#022c22] p-4 rounded-lg border border-emerald-800">
+                            <i class="fa-solid fa-scale-balanced text-3xl text-amber-500 mb-2"></i>
+                            <h4 class="font-bold text-white mb-1">3. Regla de No Contradicción</h4>
+                            <p class="text-sm text-slate-400">Las ideas expresadas no pueden contradecirse entre sí. No puedo afirmar en un párrafo que la tecnología nos aísla y, en el siguiente, decir que es la mejor forma de unir a los seres humanos sin justificar ese cambio.</p>
+                        </div>
+                        <div class="bg-[#022c22] p-4 rounded-lg border border-emerald-800">
+                            <i class="fa-solid fa-globe text-3xl text-purple-500 mb-2"></i>
+                            <h4 class="font-bold text-white mb-1">4. Regla de Relación</h4>
+                            <p class="text-sm text-slate-400">Los hechos descritos deben tener relación con nuestro conocimiento del mundo real. Si digo: "Llovió mucho, así que las calles se secaron de inmediato", rompo la coherencia porque va contra la lógica del mundo.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reto 2 -->
+                <div id="tab-2-reto" class="hidden space-y-6 pb-8">
+                    <div class="bg-amber-900/20 p-4 border-l-4 border-amber-500 font-mono text-sm mb-6 text-amber-200">
+                        <p>> [ALERTA DE SISTEMA]: Artículo periodístico sobre "Inteligencia Artificial". Babel-7 ha incrustado un <strong>Párrafo Intruso</strong> que viola de forma flagrante la regla de Unidad Temática (Macroestructura) y la Regla de Relación.</p>
+                    </div>
+                    
+                    <p class="font-bold text-lg text-white">Instrucciones de depuración:</p>
+                    <p class="text-slate-300 text-sm md:text-base">Selecciona el número del párrafo que es el INTRUSO (suprime la progresión temática del resto del texto al introducir una idea ajena a la macroestructura).</p>
+                    
+                    <div class="space-y-4 mt-6">
+                        <label class="block bg-slate-800 p-4 md:p-5 rounded-lg border border-slate-600 cursor-pointer hover:border-emerald-500 transition">
+                            <div class="flex items-start gap-4">
+                                <input type="radio" name="coherencia" value="1" class="mt-1 w-5 h-5 accent-emerald-500 shrink-0">
+                                <div>
+                                    <span class="bg-slate-700 px-2 py-1 text-xs font-bold rounded mb-2 inline-block">Párrafo 1</span>
+                                    <p class="text-slate-300 text-sm md:text-base leading-relaxed">El desarrollo acelerado de la Inteligencia Artificial generativa ha abierto un debate ético, filosófico y legal sin precedentes en la comunidad científica. Modelos de lenguaje masivos, herramientas de síntesis de voz y algoritmos capaces de generar imágenes hiperrealistas han dejado de ser proyectos experimentales para convertirse en utilidades al alcance de cualquier usuario con conexión a internet.</p>
+                                </div>
+                            </div>
+                        </label>
+                        
+                        <label class="block bg-slate-800 p-4 md:p-5 rounded-lg border border-slate-600 cursor-pointer hover:border-emerald-500 transition">
+                            <div class="flex items-start gap-4">
+                                <input type="radio" name="coherencia" value="2" class="mt-1 w-5 h-5 accent-emerald-500 shrink-0">
+                                <div>
+                                    <span class="bg-slate-700 px-2 py-1 text-xs font-bold rounded mb-2 inline-block">Párrafo 2</span>
+                                    <p class="text-slate-300 text-sm md:text-base leading-relaxed">Ante este panorama de incertidumbre, diversos gobiernos europeos y organismos supranacionales han comenzado a redactar normativas pioneras para regular su uso. La principal preocupación de los legisladores radica en esclarecer la autoría intelectual de las obras generadas por máquinas, protegiendo así los derechos económicos y morales de los creadores y artistas humanos que, a menudo, ven cómo sus obras son utilizadas para entrenar estas redes neuronales sin consentimiento.</p>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="block bg-slate-800 p-4 md:p-5 rounded-lg border border-slate-600 cursor-pointer hover:border-emerald-500 transition">
+                            <div class="flex items-start gap-4">
+                                <input type="radio" name="coherencia" value="3" class="mt-1 w-5 h-5 accent-emerald-500 shrink-0">
+                                <div>
+                                    <span class="bg-slate-700 px-2 py-1 text-xs font-bold rounded mb-2 inline-block">Párrafo 3</span>
+                                    <p class="text-slate-300 text-sm md:text-base leading-relaxed">Por otro lado, cabe destacar que la dieta mediterránea se caracteriza históricamente por un alto consumo de aceite de oliva virgen extra, legumbres, frutas, verduras de temporada y pescado azul. Numerosos estudios cardiológicos y nutricionales independientes confirman que mantener estos hábitos alimenticios tradicionales prolonga la esperanza de vida notablemente, reduciendo drásticamente el riesgo de padecer accidentes cerebrovasculares severos.</p>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="block bg-slate-800 p-4 md:p-5 rounded-lg border border-slate-600 cursor-pointer hover:border-emerald-500 transition">
+                            <div class="flex items-start gap-4">
+                                <input type="radio" name="coherencia" value="4" class="mt-1 w-5 h-5 accent-emerald-500 shrink-0">
+                                <div>
+                                    <span class="bg-slate-700 px-2 py-1 text-xs font-bold rounded mb-2 inline-block">Párrafo 4</span>
+                                    <p class="text-slate-300 text-sm md:text-base leading-relaxed">En conclusión, la historia demuestra que el avance de la tecnología siempre ha sido más veloz que la capacidad humana para legislar sobre ella. El reto fundamental de la presente década no consiste en intentar frenar utópicamente el progreso algorítmico, sino en establecer barreras éticas sólidas que aseguren que estas nuevas herramientas se utilicen exclusivamente como apoyo al intelecto humano, evitando su conversión en sistemas autónomos carentes de moralidad.</p>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <button onclick="checkNode2()" class="mt-6 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 rounded-lg transition shadow-lg text-lg">Aislar Párrafo Intruso</button>
+                    <div id="r2-feedback" class="mt-4 text-center font-bold hidden p-4 rounded mono-font text-sm"></div>
+                </div>
+            </div>
+
+            <!-- NODE 3: COHESIÓN -->
+            <div id="node-3" class="module-content max-w-4xl mx-auto">
+                <div class="flex justify-between items-center border-b border-emerald-800 pb-3 mb-6">
+                    <h2 class="text-2xl md:text-3xl text-emerald-400 font-bold mono-font">NODO 3: Enlaces de Cohesión</h2>
+                </div>
+
+                <div class="flex mb-6 border-b border-slate-700 overflow-x-auto shrink-0">
+                    <button class="tab-btn active px-4 py-2 md:px-6 md:py-3 font-semibold transition rounded-t-lg whitespace-nowrap text-sm md:text-base" onclick="switchTab(this, 3, 'teoria')"><i class="fa-solid fa-book mr-2"></i>Teoría: Cohesión</button>
+                    <button class="tab-btn px-4 py-2 md:px-6 md:py-3 font-semibold transition text-slate-400 whitespace-nowrap text-sm md:text-base" onclick="switchTab(this, 3, 'reto')"><i class="fa-solid fa-virus text-amber-500 mr-2"></i>Depurar Archivo</button>
+                </div>
+
+                <!-- Teoría 3 -->
+                <div id="tab-3-teoria" class="space-y-6 text-slate-300 pb-8">
+                    <div class="bg-emerald-900/20 p-4 border-l-4 border-emerald-500 rounded">
+                        <p class="text-lg">Si la coherencia es el esqueleto invisible del texto, la <strong>Cohesión</strong> son los músculos y tendones que podemos ver. Es la red gramatical y léxica que une las palabras, oraciones y párrafos entre sí en la superficie del texto.</p>
+                    </div>
+                    
+                    <div class="space-y-6 mt-6">
+                        <!-- Mecanismo 1: Semántica -->
+                        <div class="bg-[#022c22] p-5 rounded-lg border border-emerald-800">
+                            <h3 class="font-bold text-emerald-400 mb-4 text-xl border-b border-emerald-900 pb-2"><i class="fa-solid fa-spell-check mr-2"></i>1. Cohesión Léxico-Semántica</h3>
+                            <p class="text-sm mb-4">Se basa en el uso del vocabulario para mantener el tema sin resultar repetitivos. El recurso más importante que debes dominar es la relación de inclusión conceptual:</p>
+                            
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div class="bg-black/30 p-4 rounded border-l-2 border-blue-500">
+                                    <h4 class="font-bold text-blue-400 mb-1">Hiperónimos</h4>
+                                    <p class="text-sm text-slate-300">Términos de significado amplio y general que engloban a otros más específicos. Actúan como "cajas conceptuales".<br>
+                                    <em class="text-emerald-300">Ejemplo:</em> "Vehículo", "Flor", "Mueble", "Sentimiento".</p>
+                                </div>
+                                <div class="bg-black/30 p-4 rounded border-l-2 border-amber-500">
+                                    <h4 class="font-bold text-amber-400 mb-1">Hipónimos</h4>
+                                    <p class="text-sm text-slate-300">Términos de significado más concreto que están incluidos dentro de la categoría de un hiperónimo.<br>
+                                    <em class="text-emerald-300">Ejemplo:</em> "Coche", "Margarita", "Silla", "Tristeza".</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 p-3 bg-emerald-900/30 rounded text-sm text-slate-300">
+                                <strong>¿Para qué sirve?</strong> Para evitar repetir la misma palabra. Observa la diferencia:<br>
+                                <span class="text-red-400 line-through">"Compré un <strong>coche</strong>, pero el <strong>coche</strong> se averió."</span><br>
+                                <span class="text-green-400">"Compré un <strong>coche</strong> (hipónimo), pero el <strong>vehículo</strong> (hiperónimo) se averió pronto."</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Mecanismo 2: Gramatical -->
+                        <div class="bg-[#022c22] p-5 rounded-lg border border-emerald-800">
+                            <h3 class="font-bold text-emerald-400 mb-3 text-xl border-b border-emerald-900 pb-2"><i class="fa-solid fa-project-diagram mr-2"></i>2. Cohesión Gramatical (Deixis y Elipsis)</h3>
+                            <p class="text-sm mb-3">Utilizamos pronombres o simplemente borramos elementos gramaticales para "coser" las frases:</p>
+                            <ul class="space-y-3 text-sm">
+                                <li><strong class="text-white">Anáfora:</strong> Un pronombre señala a un elemento que ha aparecido <em>antes</em> en el texto. <br>Ej: "Mi hermana aprobó. <strong>Ella</strong> estudió mucho". ("Ella" retoma a hermana).</li>
+                                <li><strong class="text-white">Catáfora:</strong> Un pronombre anticipa un elemento que aparecerá <em>después</em>. <br>Ej: "Te <strong>lo</strong> vuelvo a repetir: <strong>no vayas a la fiesta</strong>". ("lo" anticipa el resto de la frase).</li>
+                                <li><strong class="text-white">Elipsis:</strong> Omisión intencionada de un elemento (un sujeto, un verbo) porque el contexto ya lo deja claro y no hace falta repetirlo. <br>Ej: "Juan trajo el postre; María [trajo] la bebida."</li>
+                            </ul>
+                        </div>
+
+                        <!-- Mecanismo 3: Conectores -->
+                        <div class="bg-[#022c22] p-5 rounded-lg border border-emerald-800">
+                            <h3 class="font-bold text-emerald-400 mb-3 text-xl border-b border-emerald-900 pb-2"><i class="fa-solid fa-link mr-2"></i>3. Marcadores y Conectores Discursivos</h3>
+                            <p class="text-sm mb-3">Son como las señales de tráfico del texto. Indican al lector qué dirección lógica va a tomar la siguiente idea:</p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm bg-black/30 p-4 rounded">
+                                <p><span class="text-slate-400 font-bold w-24 inline-block">Adición:</span> Además, asimismo, encima.</p>
+                                <p><span class="text-slate-400 font-bold w-24 inline-block">Oposición:</span> Sin embargo, no obstante, en cambio.</p>
+                                <p><span class="text-slate-400 font-bold w-24 inline-block">Causa:</span> Porque, ya que, puesto que, dado que.</p>
+                                <p><span class="text-slate-400 font-bold w-24 inline-block">Consecuencia:</span> Por tanto, en consecuencia, por consiguiente.</p>
+                                <p><span class="text-slate-400 font-bold w-24 inline-block">Ejemplificar:</span> Por ejemplo, a saber, verbigracia.</p>
+                                <p><span class="text-slate-400 font-bold w-24 inline-block">Orden/Cierre:</span> En primer lugar, finalmente, en suma.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reto 3 -->
+                <div id="tab-3-reto" class="hidden space-y-6 pb-8">
+                    <div class="bg-amber-900/20 p-4 border-l-4 border-amber-500 font-mono text-sm mb-6 text-amber-200">
+                        <p>> [ALERTA DE SISTEMA]: El virus ha devorado los <strong>conectores discursivos</strong> de este manifiesto sociológico. Las frases están flotando sin anclaje lógico, habiéndose perdido las relaciones analíticas de Oposición, Causa y Consecuencia.</p>
+                    </div>
+                    
+                    <p class="font-bold text-lg text-white">Instrucciones de depuración:</p>
+                    <p class="text-slate-300 text-sm md:text-base">Restaura la cohesión del texto seleccionando el conector lógico sintácticamente correcto en cada menú desplegable según el sentido de las frases contiguas.</p>
+
+                    <div class="bg-slate-200 text-slate-900 p-4 md:p-8 rounded-xl text-base md:text-lg leading-loose shadow-inner font-serif mt-6">
+                        <p class="text-justify">
+                            Las redes sociales son una herramienta tecnológica maravillosa con un potencial infinito para mantenernos conectados con familiares y personas que viven lejos. 
+                            
+                            <select id="conector-1" class="virus-select bg-[#022c22] text-emerald-400 font-bold p-1 md:p-2 mx-1 md:mx-2 rounded border border-emerald-600 outline-none text-sm md:text-base w-36 md:w-48 align-middle">
+                                <option value="">[Elegir Conector]</option>
+                                <option value="ademas">Además,</option>
+                                <option value="sin_embargo">Sin embargo,</option>
+                                <option value="en_conclusion">En conclusión,</option>
+                            </select> 
+                            
+                            pueden generar simultáneamente un profundo sentimiento de aislamiento y soledad crónica si basamos nuestra autoestima y estabilidad emocional únicamente en la validación externa y la cantidad de "me gusta" que recibimos a diario. La constante exposición a vidas aparentemente perfectas crea inseguridades muy difíciles de gestionar en edades tempranas.
+                            
+                            <select id="conector-2" class="virus-select bg-[#022c22] text-emerald-400 font-bold p-1 md:p-2 mx-1 md:mx-2 rounded border border-emerald-600 outline-none text-sm md:text-base w-36 md:w-48 align-middle mt-4 mb-4">
+                                <option value="">[Elegir Conector]</option>
+                                <option value="ya_que">Ya que</option>
+                                <option value="no_obstante">No obstante,</option>
+                                <option value="por_lo_tanto">Por lo tanto,</option>
+                            </select>
+                            
+                            muchos gabinetes de psicólogos infantiles advierten de que los adolescentes están experimentando niveles históricos de ansiedad generalizada en las aulas, 
+                            
+                            <select id="conector-3" class="virus-select bg-[#022c22] text-emerald-400 font-bold p-1 md:p-2 mx-1 md:mx-2 rounded border border-emerald-600 outline-none text-sm md:text-base w-36 md:w-48 align-middle">
+                                <option value="">[Elegir Conector]</option>
+                                <option value="puesto_que">puesto que</option>
+                                <option value="pero">pero</option>
+                                <option value="finalmente">finalmente</option>
+                            </select>
+
+                            tienden a comparar constantemente sus vidas reales, llenas de matices grises, con los perfiles idealizados y fuertemente filtrados que consumen a través de la pantalla.
+                        </p>
+                    </div>
+
+                    <button onclick="checkNode3()" class="mt-6 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 rounded-lg transition shadow-lg text-lg">Restaurar Enlaces</button>
+                    <div id="r3-feedback" class="mt-4 text-center font-bold hidden p-4 rounded mono-font text-sm"></div>
+                </div>
+            </div>
+
+            <!-- NODE 4: COMPRENSIÓN CRÍTICA -->
+            <div id="node-4" class="module-content max-w-4xl mx-auto">
+                <div class="flex justify-between items-center border-b border-emerald-800 pb-3 mb-6">
+                    <h2 class="text-2xl md:text-3xl text-emerald-400 font-bold mono-font">NODO 4: Lente Crítica</h2>
+                </div>
+
+                <div class="flex mb-6 border-b border-slate-700 overflow-x-auto shrink-0">
+                    <button class="tab-btn active px-4 py-2 md:px-6 md:py-3 font-semibold transition rounded-t-lg whitespace-nowrap text-sm md:text-base" onclick="switchTab(this, 4, 'teoria')"><i class="fa-solid fa-book mr-2"></i>Teoría: L. Crítica</button>
+                    <button class="tab-btn px-4 py-2 md:px-6 md:py-3 font-semibold transition text-slate-400 whitespace-nowrap text-sm md:text-base" onclick="switchTab(this, 4, 'reto')"><i class="fa-solid fa-virus text-amber-500 mr-2"></i>Depurar Archivo</button>
+                </div>
+
+                <!-- Teoría 4 -->
+                <div id="tab-4-teoria" class="space-y-6 text-slate-300 pb-8">
+                    <div class="bg-emerald-900/20 p-4 border-l-4 border-emerald-500 rounded">
+                        <p class="text-lg">La <strong>Comprensión Crítica</strong> es el nivel de élite de un lector. Significa no ser un consumidor pasivo de información, sino una mente analítica capaz de juzgar la fiabilidad del texto, detectar sus sesgos ideológicos y desarmar sus mentiras lógicas.</p>
+                    </div>
+                    
+                    <div class="bg-[#022c22] p-5 rounded-lg border border-emerald-800 mt-6">
+                        <h3 class="font-bold text-amber-400 text-2xl mb-4 border-b border-emerald-900 pb-2"><i class="fa-solid fa-mask-ventilator mr-2"></i>Armas de Manipulación: Las Falacias</h3>
+                        <p class="text-sm mb-4">Las falacias argumentativas son argumentos que parecen lógicos a simple vista y suenan persuasivos, pero que esconden un error gravísimo en su razonamiento. Es la herramienta preferida de los textos desinformativos.</p>
+                        
+                        <div class="space-y-5">
+                            <div class="bg-black/40 p-4 rounded border-l-4 border-red-500">
+                                <h4 class="font-bold text-white text-lg">1. Falacia Ad Hominem (Ataque personal)</h4>
+                                <p class="text-sm text-slate-300 mt-1">Consiste en intentar desacreditar un argumento atacando o insultando a la persona que lo defiende, en lugar de aportar razones contra la idea misma.</p>
+                                <p class="text-xs text-red-300 mt-2 italic bg-red-950/30 p-2 rounded">"No me vengas con consejos sobre ecología y reciclaje, si tú ni siquiera sabes combinar la ropa que llevas puesta".</p>
+                            </div>
+                            
+                            <div class="bg-black/40 p-4 rounded border-l-4 border-purple-500">
+                                <h4 class="font-bold text-white text-lg">2. Falacia Ad Verecundiam (Falsa autoridad)</h4>
+                                <p class="text-sm text-slate-300 mt-1">Consiste en defender que algo es cierto apelando a la opinión de alguien famoso, influyente o experto, pero que <strong>no es especialista en el campo del que se está hablando</strong>.</p>
+                                <p class="text-xs text-purple-300 mt-2 italic bg-purple-950/30 p-2 rounded">"Es evidente que esta crisis económica se resolverá pronto. Lo acaba de confirmar en una entrevista el portero de la Selección Nacional de fútbol".</p>
+                            </div>
+
+                            <div class="bg-black/40 p-4 rounded border-l-4 border-blue-500">
+                                <h4 class="font-bold text-white text-lg">3. Falacia Ad Populum (Apelación a la mayoría)</h4>
+                                <p class="text-sm text-slate-300 mt-1">Afirmar que una premisa es verdadera o una acción es correcta basándose única y exclusivamente en que "la mayoría de la gente" lo cree, lo hace o lo compra.</p>
+                                <p class="text-xs text-blue-300 mt-2 italic bg-blue-950/30 p-2 rounded">"Esa película tiene que ser una obra maestra absoluta del cine, porque este fin de semana han ido millones de personas a verla".</p>
+                            </div>
+
+                            <div class="bg-black/40 p-4 rounded border-l-4 border-yellow-500">
+                                <h4 class="font-bold text-white text-lg">4. Falsa Causa (Post hoc, ergo propter hoc)</h4>
+                                <p class="text-sm text-slate-300 mt-1">Asumir que, por el simple hecho de que un suceso (B) ocurrió inmediatamente después de otro suceso (A), el primero fue la causa mágica o biológica del segundo.</p>
+                                <p class="text-xs text-yellow-300 mt-2 italic bg-yellow-950/30 p-2 rounded">"Ayer me puse mis calcetines rojos de la suerte y aprobé el examen de física. Está claro que el rojo me hace ser más inteligente".</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reto 4 -->
+                <div id="tab-4-reto" class="hidden space-y-6 pb-8">
+                    <div class="bg-amber-900/20 p-4 border-l-4 border-amber-500 font-mono text-sm mb-6 text-amber-200">
+                        <p>> [ALERTA DE SISTEMA]: El virus Babel-7 está difundiendo desinformación masiva en redes. Se ha detectado un texto que utiliza falacias lógicas (específicamente la Falsa Autoridad) y apelaciones al miedo colectivo para manipular a la población.</p>
+                    </div>
+                    
+                    <div class="bg-white text-black p-4 md:p-6 rounded-lg max-w-2xl mx-auto shadow-2xl relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full bg-blue-600 text-white text-[10px] md:text-xs font-bold px-4 py-1">SALUD Y VIDA DIGITAL | CONTENIDO PATROCINADO</div>
+                        <h1 class="text-2xl md:text-3xl font-extrabold mt-6 md:mt-8 leading-tight mb-3">¡CUIDADO! Beber agua del grifo reduce tu coeficiente intelectual en un 20%. Todos tus vecinos ya han dejado de beberla.</h1>
+                        <p class="text-gray-500 text-xs md:text-sm mb-4">Por Redacción de Vanguardia | Publicado hace 2 horas</p>
+                        <p class="mb-4 text-sm md:text-base text-justify">Un reciente y turbador estudio independiente (cuyos autores han preferido mantenerse en el anonimato) ha demostrado que los químicos misteriosos presentes en las tuberías municipales están destruyendo las neuronas de los ciudadanos a un ritmo alarmante. La situación es de emergencia extrema.</p>
+                        <p class="mb-4 text-sm md:text-base text-justify"><em>"Yo antes bebía agua normal, pero notaba mi carrera estancada. Desde que bebo el agua embotellada de manantial puro AquaPremium, me siento más brillante. Es la única forma real de proteger a tu familia de esta toxicidad oculta"</em>, afirmó rotundo en sus redes sociales Brad Tom, el aclamado actor de Hollywood y ganador de tres premios Óscar por sus películas de acción.</p>
+                        <div class="bg-blue-50 p-4 rounded text-center border-2 border-dashed border-blue-300">
+                            <p class="font-bold text-blue-800">Oferta Exclusiva para Lectores</p>
+                            <p class="text-sm">Obtén ahora un 20% de descuento en tu primer pack de AquaPremium usando el código de emergencia: <span class="bg-yellow-200 px-2 py-1 font-mono rounded">SALUD24</span></p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4 mt-8">
+                        <p class="font-bold text-base md:text-lg text-emerald-300">Análisis Crítico Integral. Selecciona la conclusión pragmática correcta:</p>
+                        
+                        <label class="block bg-slate-800 p-4 rounded border border-slate-600 cursor-pointer hover:border-emerald-500 transition">
+                            <div class="flex items-start">
+                                <input type="radio" name="critica" value="A" class="mt-1 accent-emerald-500 mr-3 shrink-0">
+                                <span class="text-sm md:text-base"><strong>A)</strong> Es un texto expositivo riguroso y fiable. Su intención primordial es informar de un peligro para la salud pública basándose en el testimonio validado de figuras de éxito mundial (Brad Tom).</span>
+                            </div>
+                        </label>
+                        
+                        <label class="block bg-slate-800 p-4 rounded border border-slate-600 cursor-pointer hover:border-emerald-500 transition">
+                            <div class="flex items-start">
+                                <input type="radio" name="critica" value="C" class="mt-1 accent-emerald-500 mr-3 shrink-0">
+                                <span class="text-sm md:text-base"><strong>C)</strong> Es un texto publicitario camuflado. Su verdadera intención es persuadir y vender (AquaPremium). Para lograrlo, infunde miedo sin aportar pruebas reales (estudio anónimo) y utiliza claramente la <strong>Falacia Ad Verecundiam</strong> al usar a un actor como falsa autoridad médica.</span>
+                            </div>
+                        </label>
+                        
+                        <label class="block bg-slate-800 p-4 rounded border border-slate-600 cursor-pointer hover:border-emerald-500 transition">
+                            <div class="flex items-start">
+                                <input type="radio" name="critica" value="X" class="mt-1 accent-emerald-500 mr-3 shrink-0">
+                                <span class="text-sm md:text-base"><strong>X)</strong> El titular es completamente objetivo y coherente, pero el cuerpo de la noticia incurre en una falacia Ad Hominem porque insulta gravemente la inteligencia de los ciudadanos que beben agua del grifo.</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <button onclick="checkNode4()" class="mt-6 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-4 rounded-lg transition shadow-lg text-lg">Ejecutar Filtro Crítico</button>
+                    <div id="r4-feedback" class="mt-4 text-center font-bold hidden p-4 rounded mono-font text-sm"></div>
+                </div>
+            </div>
+
+            <!-- TERMINAL FINAL -->
+            <div id="node-5" class="module-content max-w-2xl mx-auto mt-6 md:mt-10 pb-10">
+                <div class="bg-[#022c22] border-2 border-emerald-500 rounded-xl p-6 md:p-8 shadow-[0_0_40px_rgba(16,185,129,0.3)] relative text-center">
+                    
+                    <i class="fa-solid fa-shield-virus text-5xl md:text-6xl text-emerald-500 mb-6 pulse-text"></i>
+                    <h2 class="text-2xl md:text-3xl font-bold text-white mono-font mb-4">SISTEMA ANTIVIRUS GLOBAL</h2>
+                    <p class="text-slate-300 mb-8 text-sm md:text-base">Los 4 nodos han sido analizados. Introduce la Clave de Encriptación de 4 caracteres (obtenida al purgar cada nodo) para erradicar a Babel-7.</p>
+
+                    <div class="flex justify-center gap-2 md:gap-4 mb-8" id="final-code-inputs">
+                        <input type="text" maxlength="1" class="w-12 h-16 md:w-16 md:h-20 text-center text-3xl md:text-4xl font-bold bg-black border-2 border-emerald-700 rounded text-amber-400 focus:border-amber-400 focus:outline-none uppercase mono-font shadow-inner">
+                        <input type="text" maxlength="1" class="w-12 h-16 md:w-16 md:h-20 text-center text-3xl md:text-4xl font-bold bg-black border-2 border-emerald-700 rounded text-amber-400 focus:border-amber-400 focus:outline-none uppercase mono-font shadow-inner">
+                        <input type="text" maxlength="1" class="w-12 h-16 md:w-16 md:h-20 text-center text-3xl md:text-4xl font-bold bg-black border-2 border-emerald-700 rounded text-amber-400 focus:border-amber-400 focus:outline-none uppercase mono-font shadow-inner">
+                        <input type="text" maxlength="1" class="w-12 h-16 md:w-16 md:h-20 text-center text-3xl md:text-4xl font-bold bg-black border-2 border-emerald-700 rounded text-amber-400 focus:border-amber-400 focus:outline-none uppercase mono-font shadow-inner">
+                    </div>
+
+                    <button id="btn-final" onclick="checkFinalCode()" class="w-full md:w-auto bg-amber-600 hover:bg-amber-500 text-white font-extrabold py-4 px-8 md:px-12 rounded-lg tracking-widest transition-all transform hover:scale-105 shadow-[0_0_15px_rgba(245,158,11,0.5)] text-lg md:text-xl">
+                        INYECTAR CURA
+                    </button>
+
+                    <div id="final-success" class="hidden mt-8 bg-emerald-900/60 border border-emerald-400 p-4 md:p-6 rounded-lg text-left">
+                        <h3 class="text-emerald-300 font-bold text-xl md:text-2xl mb-3 mono-font">> BABEL-7 ELIMINADO.</h3>
+                        <p class="text-white text-base md:text-lg leading-relaxed">
+                            ¡Misión Cumplida! Has restaurado las <strong>Propiedades del Texto</strong> (Adecuación, Coherencia, Cohesión) y aplicado la <strong>Lectura Crítica</strong> para vencer la desinformación. 
+                            La red de comunicación global vuelve a estar operativa gracias a ti.
+                        </p>
+                        <div class="mt-6 text-center">
+                            <span class="bg-emerald-500 text-[#022c22] px-4 py-2 md:px-6 md:py-2 rounded font-bold uppercase tracking-widest inline-block shadow-lg text-xs md:text-base">Competencia Textual: Nivel Máximo</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Scripts and Logic -->
+    <script>
+        // Fake Timer Logic
+        let timeLeft = 3600; // 60 minutes
+        const timerEl = document.getElementById('countdown');
+        setInterval(() => {
+            timeLeft--;
+            if(timeLeft < 0) timeLeft = 0;
+            let m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            let s = (timeLeft % 60).toString().padStart(2, '0');
+            timerEl.innerText = `${m}:${s}`;
+        }, 1000);
+
+        // State Management
+        let unlockedNodes = [0, 1]; 
+        let obtainedCodes = ['_', '_', '_', '_'];
+        const FINAL_PASSWORD = "A3CC";
+
+        function updateMasterCode() {
+            document.getElementById('master-code').innerText = obtainedCodes.join(' ');
+        }
+
+        function unlockNode(nodeId) {
+            if (!unlockedNodes.includes(nodeId)) {
+                unlockedNodes.push(nodeId);
+                const navBtn = document.getElementById(`nav-node-${nodeId}`);
+                const lockIcon = document.getElementById(`lock-${nodeId}`);
+                
+                navBtn.classList.remove('locked-node');
+                navBtn.classList.add('hover:bg-slate-700', 'text-slate-200');
+                if(lockIcon) {
+                    lockIcon.classList.remove('fa-lock', 'text-amber-500');
+                    lockIcon.classList.add('fa-lock-open', 'text-emerald-400');
+                }
+
+                // Progress Bar (Integrity level)
+                const integrityBar = document.getElementById('integrity-level');
+                if (integrityBar) {
+                    const levels = ['10%', '30%', '55%', '80%', '100%'];
+                    const colors = ['#dc2626', '#ea580c', '#eab308', '#84cc16', '#10b981']; 
+                    integrityBar.style.width = levels[nodeId-1];
+                    integrityBar.style.backgroundColor = colors[nodeId-1];
+                }
+            }
+        }
+
+        function switchNode(nodeId) {
+            if (!unlockedNodes.includes(nodeId)) {
+                alert("NODO BLOQUEADO. Desinfecta el nodo anterior para avanzar.");
+                return;
+            }
+            document.querySelectorAll('.module-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(`node-${nodeId}`).classList.add('active');
+            
+            // Scroll to top of the main area on mobile
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // JS FIX: Pass button element directly
+        function switchTab(btn, nodeId, tabName) {
+            const tabs = document.querySelectorAll(`#node-${nodeId} .tab-btn`);
+            tabs.forEach(b => {
+                b.classList.remove('active');
+                b.classList.add('text-slate-400');
+            });
+            btn.classList.remove('text-slate-400');
+            btn.classList.add('active');
+
+            document.getElementById(`tab-${nodeId}-teoria`).classList.add('hidden');
+            document.getElementById(`tab-${nodeId}-reto`).classList.add('hidden');
+            
+            document.getElementById(`tab-${nodeId}-${tabName}`).classList.remove('hidden');
+        }
+
+        // --- NODE 1 LOGIC (Adecuación) ---
+        let selectedChunks = [];
+        function toggleAdecuacion(element) {
+            if(element.classList.contains('selected')) {
+                element.classList.remove('selected');
+                selectedChunks = selectedChunks.filter(el => el !== element);
+            } else {
+                element.classList.add('selected');
+                selectedChunks.push(element);
+            }
+            document.getElementById('ad-count').innerText = selectedChunks.length;
+        }
+
+        function checkNode1() {
+            const fb = document.getElementById('r1-feedback');
+            fb.classList.remove('hidden', 'bg-emerald-900/50', 'text-emerald-400', 'bg-red-900/50', 'text-red-400');
+
+            if(selectedChunks.length !== 4) {
+                fb.classList.add('bg-red-900/50', 'text-red-400');
+                fb.innerHTML = "> ERROR: Debes seleccionar EXACTAMENTE 4 fragmentos inadecuados. Tienes " + selectedChunks.length + ".";
+                return;
+            }
+
+            let isCorrect = true;
+            selectedChunks.forEach(el => {
+                if(el.dataset.type !== 'bad') isCorrect = false;
+            });
+
+            if(isCorrect) {
+                fb.classList.add('bg-emerald-900/50', 'text-emerald-400');
+                fb.innerHTML = "> DEPÜRACIÓN EXITOSA. Registro formal restaurado. <br>Código extraído: <strong>A</strong> (Adecuación). Nodo 2 Desbloqueado.";
+                obtainedCodes[0] = 'A';
+                updateMasterCode();
+                unlockNode(2);
+                setTimeout(() => switchNode(2), 2500);
+            } else {
+                fb.classList.add('bg-red-900/50', 'text-red-400');
+                fb.innerHTML = "> ERROR: Has seleccionado expresiones que SÍ son adecuadas para un texto formal. Busca expresiones vulgares/coloquiales.";
+            }
+        }
+
+        // --- NODE 2 LOGIC (Coherencia) ---
+        function checkNode2() {
+            const selected = document.querySelector('input[name="coherencia"]:checked');
+            const fb = document.getElementById('r2-feedback');
+            fb.classList.remove('hidden', 'bg-emerald-900/50', 'text-emerald-400', 'bg-red-900/50', 'text-red-400');
+
+            if (!selected) {
+                fb.classList.add('bg-red-900/50', 'text-red-400');
+                fb.innerHTML = "> Selecciona un párrafo primero.";
+                return;
+            }
+
+            if (selected.value === '3') {
+                fb.classList.add('bg-emerald-900/50', 'text-emerald-400');
+                fb.innerHTML = "> DEPÜRACIÓN EXITOSA. El párrafo 3 no tiene nada que ver con la IA.<br>Código extraído: <strong>3</strong>. Nodo 3 Desbloqueado.";
+                obtainedCodes[1] = '3';
+                updateMasterCode();
+                unlockNode(3);
+                setTimeout(() => switchNode(3), 3500);
+            } else {
+                fb.classList.add('bg-red-900/50', 'text-red-400');
+                fb.innerHTML = "> ERROR: Ese párrafo SÍ guarda relación con el tema principal. Busca el párrafo que salte a un tema absurdo.";
+            }
+        }
+
+        // --- NODE 3 LOGIC (Cohesión) ---
+        function checkNode3() {
+            const c1 = document.getElementById('conector-1').value;
+            const c2 = document.getElementById('conector-2').value;
+            const c3 = document.getElementById('conector-3').value;
+            const fb = document.getElementById('r3-feedback');
+            fb.classList.remove('hidden', 'bg-emerald-900/50', 'text-emerald-400', 'bg-red-900/50', 'text-red-400');
+
+            if(!c1 || !c2 || !c3) {
+                fb.classList.add('bg-red-900/50', 'text-red-400');
+                fb.innerHTML = "> Rellena todos los huecos antes de restaurar.";
+                return;
+            }
+
+            if (c1 === 'sin_embargo' && c2 === 'por_lo_tanto' && c3 === 'puesto_que') {
+                fb.classList.add('bg-emerald-900/50', 'text-emerald-400');
+                fb.innerHTML = "> DEPÜRACIÓN EXITOSA. Relaciones lógico-sintácticas restablecidas. <br>Código extraído: <strong>C</strong> (Cohesión). Nodo 4 Desbloqueado.";
+                obtainedCodes[2] = 'C';
+                updateMasterCode();
+                unlockNode(4);
+                setTimeout(() => switchNode(4), 3000);
+            } else {
+                fb.classList.add('bg-red-900/50', 'text-red-400');
+                fb.innerHTML = "> ERROR DE SINTAXIS. Revisa las relaciones lógicas. La 1ª opone, la 2ª da consecuencia, la 3ª explica el porqué (causa).";
+            }
+        }
+
+        // --- NODE 4 LOGIC (Comprensión Crítica) ---
+        function checkNode4() {
+            const selected = document.querySelector('input[name="critica"]:checked');
+            const fb = document.getElementById('r4-feedback');
+            fb.classList.remove('hidden', 'bg-emerald-900/50', 'text-emerald-400', 'bg-red-900/50', 'text-red-400');
+
+            if (!selected) {
+                fb.classList.add('bg-red-900/50', 'text-red-400');
+                fb.innerHTML = "> Selecciona una conclusión primero.";
+                return;
+            }
+
+            if (selected.value === 'C') {
+                fb.classList.add('bg-emerald-900/50', 'text-emerald-400');
+                fb.innerHTML = "> DEPÜRACIÓN EXITOSA. Fake News neutralizada. <br>Código extraído: <strong>C</strong> (Crítica). TERMINAL FINAL DESBLOQUEADA.";
+                obtainedCodes[3] = 'C';
+                updateMasterCode();
+                unlockNode(5);
+                setTimeout(() => switchNode(5), 3500);
+            } else {
+                fb.classList.add('bg-red-900/50', 'text-red-400');
+                fb.innerHTML = "> ERROR: Vuelve a leer. ¿De verdad cita a expertos concretos? Fíjate en que incluye un código de descuento.";
+            }
+        }
+
+        // --- FINAL TERMINAL LOGIC ---
+        const finalInputs = document.querySelectorAll('#final-code-inputs input');
+        finalInputs.forEach((input, index) => {
+            input.addEventListener('input', function() {
+                this.value = this.value.toUpperCase();
+                if (this.value.length === 1 && index < finalInputs.length - 1) {
+                    finalInputs[index + 1].focus();
+                }
+            });
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Backspace' && this.value.length === 0 && index > 0) {
+                    finalInputs[index - 1].focus();
+                }
+            });
+        });
+
+        function checkFinalCode() {
+            let userCode = Array.from(finalInputs).map(i => i.value).join('');
+            const btn = document.getElementById('btn-final');
+
+            if(userCode === FINAL_PASSWORD) {
+                document.getElementById('final-success').classList.remove('hidden');
+                btn.style.display = 'none';
+                if (document.getElementById('integrity-level')) {
+                    document.getElementById('integrity-level').classList.add('pulse-text'); 
+                }
+                finalInputs.forEach(i => {
+                    i.classList.remove('border-emerald-700', 'text-amber-400');
+                    i.classList.add('border-emerald-400', 'text-emerald-400', 'bg-emerald-900/30');
+                    i.disabled = true;
+                });
+            } else {
+                btn.innerText = "CÓDIGO RECHAZADO";
+                btn.classList.replace('bg-amber-600', 'bg-red-600');
+                btn.classList.replace('hover:bg-amber-500', 'hover:bg-red-500');
+                finalInputs.forEach(i => {
+                    i.style.transform = "translateX(-5px)";
+                    setTimeout(() => i.style.transform = "translateX(5px)", 100);
+                    setTimeout(() => i.style.transform = "translateX(0)", 200);
+                });
+                setTimeout(() => {
+                    btn.innerText = "INYECTAR CURA";
+                    btn.classList.replace('bg-red-600', 'bg-amber-600');
+                    btn.classList.replace('hover:bg-red-500', 'hover:bg-amber-500');
+                }, 1500);
+            }
+        }
+    </script>
+</body>
+</html>
