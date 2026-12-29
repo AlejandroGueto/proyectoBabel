@@ -70,6 +70,25 @@
         
         .locked-node { opacity: 0.5; cursor: not-allowed; filter: grayscale(100%); pointer-events: none; }
     </style>
+    <style>
+        :is(a[href],button,input,textarea,select,summary,[tabindex],[role="button"]):focus-visible {
+            outline: 3px solid #0e7490 !important;
+            outline-offset: 3px;
+            box-shadow: 0 0 0 3px #fff !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: .01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+        @supports (height: 100dvh) {
+            .h-screen { height: 100dvh; }
+            .min-h-screen { min-height: 100dvh; }
+        }
+    </style>
 </head>
 <body class="flex flex-col min-h-screen selection:bg-emerald-500 selection:text-white">
     <div class="scanline"></div>
@@ -618,15 +637,17 @@
         // Fake Timer Logic
         let timeLeft = 3600; // 60 minutes
         const timerEl = document.getElementById('countdown');
-        setInterval(() => {
-            timeLeft--;
-            if(timeLeft < 0) timeLeft = 0;
+        const endTime = Date.now() + timeLeft * 1000;
+        const countdownTimer = setInterval(() => {
+            timeLeft = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+            if (timeLeft === 0) clearInterval(countdownTimer);
             let m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
             let s = (timeLeft % 60).toString().padStart(2, '0');
             timerEl.innerText = `${m}:${s}`;
         }, 1000);
 
         // State Management
+        let pendingAdvance;
         let unlockedNodes = [0, 1]; 
         let obtainedCodes = ['_', '_', '_', '_'];
         const FINAL_PASSWORD = "A3CC";
@@ -664,6 +685,7 @@
                 alert("NODO BLOQUEADO. Desinfecta el nodo anterior para avanzar.");
                 return;
             }
+            clearTimeout(pendingAdvance);
             document.querySelectorAll('.module-content').forEach(el => el.classList.remove('active'));
             document.getElementById(`node-${nodeId}`).classList.add('active');
             
@@ -673,6 +695,7 @@
 
         // JS FIX: Pass button element directly
         function switchTab(btn, nodeId, tabName) {
+            clearTimeout(pendingAdvance);
             const tabs = document.querySelectorAll(`#node-${nodeId} .tab-btn`);
             tabs.forEach(b => {
                 b.classList.remove('active');
@@ -690,6 +713,7 @@
         // --- NODE 1 LOGIC (Adecuación) ---
         let selectedChunks = [];
         function toggleAdecuacion(element) {
+            clearTimeout(pendingAdvance);
             if(element.classList.contains('selected')) {
                 element.classList.remove('selected');
                 selectedChunks = selectedChunks.filter(el => el !== element);
@@ -701,6 +725,7 @@
         }
 
         function checkNode1() {
+            clearTimeout(pendingAdvance);
             const fb = document.getElementById('r1-feedback');
             fb.classList.remove('hidden', 'bg-emerald-900/50', 'text-emerald-400', 'bg-red-900/50', 'text-red-400');
 
@@ -717,11 +742,11 @@
 
             if(isCorrect) {
                 fb.classList.add('bg-emerald-900/50', 'text-emerald-400');
-                fb.innerHTML = "> DEPÜRACIÓN EXITOSA. Registro formal restaurado. <br>Código extraído: <strong>A</strong> (Adecuación). Nodo 2 Desbloqueado.";
+                fb.innerHTML = "> DEPURACIÓN EXITOSA. Registro formal restaurado. <br>Código extraído: <strong>A</strong> (Adecuación). Nodo 2 Desbloqueado.";
                 obtainedCodes[0] = 'A';
                 updateMasterCode();
                 unlockNode(2);
-                setTimeout(() => switchNode(2), 2500);
+                pendingAdvance = setTimeout(() => switchNode(2), 2500);
             } else {
                 fb.classList.add('bg-red-900/50', 'text-red-400');
                 fb.innerHTML = "> ERROR: Has seleccionado expresiones que SÍ son adecuadas para un texto formal. Busca expresiones vulgares/coloquiales.";
@@ -730,6 +755,7 @@
 
         // --- NODE 2 LOGIC (Coherencia) ---
         function checkNode2() {
+            clearTimeout(pendingAdvance);
             const selected = document.querySelector('input[name="coherencia"]:checked');
             const fb = document.getElementById('r2-feedback');
             fb.classList.remove('hidden', 'bg-emerald-900/50', 'text-emerald-400', 'bg-red-900/50', 'text-red-400');
@@ -742,11 +768,11 @@
 
             if (selected.value === '3') {
                 fb.classList.add('bg-emerald-900/50', 'text-emerald-400');
-                fb.innerHTML = "> DEPÜRACIÓN EXITOSA. El párrafo 3 no tiene nada que ver con la IA.<br>Código extraído: <strong>3</strong>. Nodo 3 Desbloqueado.";
+                fb.innerHTML = "> DEPURACIÓN EXITOSA. El párrafo 3 no tiene nada que ver con la IA.<br>Código extraído: <strong>3</strong>. Nodo 3 Desbloqueado.";
                 obtainedCodes[1] = '3';
                 updateMasterCode();
                 unlockNode(3);
-                setTimeout(() => switchNode(3), 3500);
+                pendingAdvance = setTimeout(() => switchNode(3), 3500);
             } else {
                 fb.classList.add('bg-red-900/50', 'text-red-400');
                 fb.innerHTML = "> ERROR: Ese párrafo SÍ guarda relación con el tema principal. Busca el párrafo que salte a un tema absurdo.";
@@ -755,6 +781,7 @@
 
         // --- NODE 3 LOGIC (Cohesión) ---
         function checkNode3() {
+            clearTimeout(pendingAdvance);
             const c1 = document.getElementById('conector-1').value;
             const c2 = document.getElementById('conector-2').value;
             const c3 = document.getElementById('conector-3').value;
@@ -769,11 +796,11 @@
 
             if (c1 === 'sin_embargo' && c2 === 'por_lo_tanto' && c3 === 'puesto_que') {
                 fb.classList.add('bg-emerald-900/50', 'text-emerald-400');
-                fb.innerHTML = "> DEPÜRACIÓN EXITOSA. Relaciones lógico-sintácticas restablecidas. <br>Código extraído: <strong>C</strong> (Cohesión). Nodo 4 Desbloqueado.";
+                fb.innerHTML = "> DEPURACIÓN EXITOSA. Relaciones lógico-sintácticas restablecidas. <br>Código extraído: <strong>C</strong> (Cohesión). Nodo 4 Desbloqueado.";
                 obtainedCodes[2] = 'C';
                 updateMasterCode();
                 unlockNode(4);
-                setTimeout(() => switchNode(4), 3000);
+                pendingAdvance = setTimeout(() => switchNode(4), 3000);
             } else {
                 fb.classList.add('bg-red-900/50', 'text-red-400');
                 fb.innerHTML = "> ERROR DE SINTAXIS. Revisa las relaciones lógicas. La 1ª opone, la 2ª da consecuencia, la 3ª explica el porqué (causa).";
@@ -782,6 +809,7 @@
 
         // --- NODE 4 LOGIC (Comprensión Crítica) ---
         function checkNode4() {
+            clearTimeout(pendingAdvance);
             const selected = document.querySelector('input[name="critica"]:checked');
             const fb = document.getElementById('r4-feedback');
             fb.classList.remove('hidden', 'bg-emerald-900/50', 'text-emerald-400', 'bg-red-900/50', 'text-red-400');
@@ -794,11 +822,11 @@
 
             if (selected.value === 'C') {
                 fb.classList.add('bg-emerald-900/50', 'text-emerald-400');
-                fb.innerHTML = "> DEPÜRACIÓN EXITOSA. Fake News neutralizada. <br>Código extraído: <strong>C</strong> (Crítica). TERMINAL FINAL DESBLOQUEADA.";
+                fb.innerHTML = "> DEPURACIÓN EXITOSA. Fake News neutralizada. <br>Código extraído: <strong>C</strong> (Crítica). TERMINAL FINAL DESBLOQUEADA.";
                 obtainedCodes[3] = 'C';
                 updateMasterCode();
                 unlockNode(5);
-                setTimeout(() => switchNode(5), 3500);
+                pendingAdvance = setTimeout(() => switchNode(5), 3500);
             } else {
                 fb.classList.add('bg-red-900/50', 'text-red-400');
                 fb.innerHTML = "> ERROR: Vuelve a leer. ¿De verdad cita a expertos concretos? Fíjate en que incluye un código de descuento.";
@@ -808,6 +836,16 @@
         // --- FINAL TERMINAL LOGIC ---
         const finalInputs = document.querySelectorAll('#final-code-inputs input');
         finalInputs.forEach((input, index) => {
+            input.addEventListener('paste', event => {
+                const code = event.clipboardData?.getData('text').replace(/\s/g, '').toUpperCase();
+                if (!code || !/^[A-Z0-9]+$/.test(code) || code.length !== finalInputs.length) return;
+                event.preventDefault();
+                finalInputs.forEach((field, position) => { field.value = code[position]; });
+                finalInputs[finalInputs.length - 1].focus();
+            });
+            input.addEventListener('keydown', event => {
+                if (event.key === 'Enter' && !event.repeat) checkFinalCode();
+            });
             input.addEventListener('input', function() {
                 this.value = this.value.toUpperCase();
                 if (this.value.length === 1 && index < finalInputs.length - 1) {
@@ -826,6 +864,7 @@
             const btn = document.getElementById('btn-final');
 
             if(userCode === FINAL_PASSWORD) {
+                clearInterval(countdownTimer);
                 document.getElementById('final-success').classList.remove('hidden');
                 btn.style.display = 'none';
                 if (document.getElementById('integrity-level')) {
